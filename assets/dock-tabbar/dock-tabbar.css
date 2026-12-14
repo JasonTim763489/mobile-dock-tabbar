@@ -1,0 +1,171 @@
+/* ============================================================
+   手机端 Dock 栏（底部浮动玻璃胶囊标签栏）
+   ------------------------------------------------------------
+   来源：两面妆原料货架系统 _h5/app.html（原样抽取 + 修正药丸宽度）
+   特点：浮动胶囊 / 毛玻璃 / 滑动药丸指示器 / 键盘弹出自动隐藏
+   依赖：无。纯 CSS + 少量 JS。支持任意 tab 数量。
+   ============================================================ */
+
+/* ---------- 1. 主题变量（改这几个就能换配色，不用动下面的规则） ---------- */
+.dock-tabbar{
+  /* 强调色：选中态文字、药丸背景都跟它走 */
+  --dock-accent:#0071e3;
+  --dock-accent-bg:rgba(0,113,227,.10);       /* 强调浅底（药丸） */
+  --dock-text:#8e8a97;                        /* 未选中文字/图标 */
+  --dock-surface:rgba(255,255,255,.72);       /* 胶囊底色（浅色模式） */
+  --dock-border:rgba(255,255,255,.72);
+  --dock-danger:#ff3b30;                      /* 徽标红点 */
+  --dock-shadow:0 1px 1px rgba(15,23,42,.04),
+               0 2px 8px rgba(15,23,42,.07),
+               0 12px 32px -8px rgba(15,23,42,.24),
+               inset 0 1px 0 rgba(255,255,255,.92);
+  /* 布局参数 */
+  --dock-h:70px;             /* 胶囊高 */
+  --dock-pad:8px;            /* 内边距 */
+  --dock-radius:26px;        /* 胶囊圆角 */
+  --dock-tab-radius:19px;    /* 单个 tab 圆角 */
+  --dock-gap:4px;            /* tab 间距 */
+  --dock-icon:26px;          /* 图标尺寸 */
+  --dock-offset:10px;        /* 距屏幕底（安全区之外再加） */
+}
+
+/* ---------- 2. 胶囊本体 ---------- */
+.dock-tabbar{
+  position:fixed;
+  left:12px; right:12px;
+  bottom:calc(var(--dock-offset) + env(safe-area-inset-bottom,0px));
+  z-index:120;
+  display:flex;
+  gap:var(--dock-gap);
+  padding:var(--dock-pad);
+  height:var(--dock-h);
+  background:var(--dock-surface);
+  border:1px solid var(--dock-border);
+  border-radius:var(--dock-radius);
+  box-shadow:var(--dock-shadow);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+  box-sizing:border-box;
+  /* 药丸定位用：JS 会写 --dock-i */
+  isolation:isolate;
+}
+
+/* ---------- 3. 滑动药丸指示器（核心动效） ---------- */
+/* 宽度 = 单个 tab 宽；位移 = 索引 × 100%。
+   注意：原项目写成 /4（5 个 tab 时偏宽），这里改成按 --dock-count 计算，任意数量都对齐。 */
+.dock-tabbar::before{
+  content:"";
+  position:absolute;
+  top:calc(var(--dock-pad) - var(--dock-gap) / 2);
+  bottom:calc(var(--dock-pad) - var(--dock-gap) / 2);
+  left:var(--dock-pad);
+  width:calc((100% - var(--dock-pad) * 2 - var(--dock-gap) * (var(--dock-count, 5) - 1)) / var(--dock-count, 5));
+  border-radius:16px;
+  background:var(--dock-accent-bg);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dock-accent) 18%, transparent);
+  /* 位移：优先用 JS 算好的像素（--dock-x），最可靠；
+     纯 CSS 场景退化为「索引 × 100%」+ gap 补偿（两项各自乘索引，不能写成 number×(100%+len)）。 */
+  transform:translateX(var(--dock-x, calc(
+    var(--dock-i, 0) * 100% +
+    var(--dock-i, 0) * var(--dock-gap)
+  )));
+  transition:transform .5s cubic-bezier(.34,1.45,.64,1);
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ---------- 4. 单个 tab ---------- */
+.dock-tabbar .tab{
+  position:relative;
+  z-index:1;
+  flex:1; min-width:0;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:4px;
+  border:0; background:none;
+  color:var(--dock-text);
+  font-size:11px; font-weight:500; line-height:1;
+  letter-spacing:.2px;
+  padding:6px 2px;
+  border-radius:var(--dock-tab-radius);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .22s ease, color .22s ease, transform .12s ease;
+  font-family:inherit;
+}
+
+.dock-tabbar .tab .tab-ic{
+  display:flex; width:var(--dock-icon); height:var(--dock-icon);
+  align-items:center; justify-content:center;
+  transition:transform .24s cubic-bezier(.34,1.4,.5,1);
+}
+.dock-tabbar .tab .tab-ic svg{
+  width:var(--dock-icon); height:var(--dock-icon);
+  stroke-width:2.05; display:block;
+}
+.dock-tabbar .tab .tab-tx{display:block; line-height:1}
+
+/* 选中态 */
+.dock-tabbar .tab[aria-current="page"]{
+  color:var(--dock-accent);
+  font-weight:700;
+}
+.dock-tabbar .tab[aria-current="page"] .tab-ic{transform:scale(1.06)}
+.dock-tabbar .tab[aria-current="page"] .tab-ic svg{stroke-width:2.35}
+
+/* 按下反馈 */
+.dock-tabbar .tab:active{transform:scale(.94)}
+.dock-tabbar .tab:active .tab-ic{transform:scale(.88); transition-duration:.12s}
+
+/* ---------- 5. 角标（如未读任务数） ---------- */
+.dock-tabbar .tab .tab-badge{
+  position:absolute;
+  top:4px; left:calc(50% + 8px);
+  min-width:17px; height:17px;
+  border-radius:9px;
+  background:var(--dock-danger);
+  color:#fff;
+  font-size:10px; font-weight:600;
+  display:flex; align-items:center; justify-content:center;
+  padding:0 4px;
+  box-shadow:0 1px 3px rgba(255,59,48,.45);
+  box-sizing:border-box;
+}
+
+/* ---------- 6. 键盘弹出时隐藏（JS 检测 visualViewport 加这个类） ---------- */
+.dock-tabbar.dock-kb-hide{display:none}
+
+/* ---------- 7. 深色模式 ---------- */
+/* 方式 A：靠 data-theme="dark"（跟货架系统一致） */
+[data-theme="dark"] .dock-tabbar{
+  --dock-surface:rgba(28,30,38,.74);
+  --dock-border:rgba(255,255,255,.10);
+  --dock-text:#9a95a3;
+  --dock-shadow:0 1px 1px rgba(0,0,0,.30),
+                0 12px 32px -8px rgba(0,0,0,.60),
+                inset 0 1px 0 rgba(255,255,255,.10);
+}
+[data-theme="dark"] .dock-tabbar .tab .tab-badge{
+  box-shadow:0 0 0 2px rgba(28,30,38,.9);
+}
+
+/* ---------- 8. 桌面/大屏隐藏（只在手机宽度出现） ---------- */
+/* 默认隐藏，<=768px 才显示——与货架系统一致。若你希望全平台都显示，删掉这段。 */
+.dock-tabbar{display:none}
+@media (max-width:768px){
+  .dock-tabbar{display:flex}
+  /* 键盘弹出隐藏 */
+  .dock-tabbar.dock-kb-hide{display:none}
+}
+
+/* ---------- 9. 给内容区留出底部空间（避免被胶囊盖住） ---------- */
+body.dock-on{padding-bottom:0}
+@media (max-width:768px){
+  body.dock-on{
+    /* 96px = 胶囊高 70 + 底部 10 + 一点点缓冲 */
+    padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));
+  }
+  /* 二级页隐藏 dock 时，内容区不要留白 */
+  body.dock-off{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  body.dock-off .dock-tabbar{display:none}
+}
