@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dock 栏用法示例</title>
+<link rel="stylesheet" href="dock-tabbar.css">
+<style>body{margin:0;font-family:sans-serif;background:#f4f2ee}</style>
+</head>
+<!-- dock-on：内容区自动留出底部空间 -->
+<body class="dock-on">
+
+<div id="page" style="padding:24px">页面内容</div>
+
+<script src="dock-tabbar.js"></script>
+<script>
+DockBar.init({
+  active: 'shelf',
+  tabs: [
+    { id: 'shelf',  label: '货架',    icon: 'package' },
+    { id: 'recipe', label: '配方',    icon: 'flask' },
+    { id: 'ai',     label: 'AI 助手', icon: 'bot' },
+    { id: 'tasks',  label: '任务',    icon: 'clipboardCheck' },
+    { id: 'me',     label: '我的',    icon: 'person' }
+  ],
+  onSelect: function (id) {
+    // 你的路由逻辑
+    document.getElementById('page').textContent = '当前：' + id;
+  }
+});
+
+// 常用：
+// DockBar.setActive('me');
+// DockBar.setBadge('tasks', 3);      // 0 清除
+// DockBar.setHidden(true);           // 二级页隐藏
+</script>
+</body>
+</html>
